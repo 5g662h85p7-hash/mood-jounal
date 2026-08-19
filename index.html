@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f7f7f7" />
+  <title>朝の感情記録</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Helvetica Neue",
+        sans-serif;
+      background: #f7f7f7;
+      color: #222;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 20px 16px 50px;
+    }
+
+    h1 {
+      font-size: 24px;
+      margin: 8px 0 6px;
+    }
+
+    .subtitle {
+      color: #777;
+      font-size: 14px;
+      margin-bottom: 22px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+
+    .date {
+      font-size: 17px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .score-btn {
+      border: 3px solid transparent;
+      border-radius: 14px;
+      padding: 13px 4px;
+      font-size: 20px;
+      font-weight: bold;
+      cursor: pointer;
+      color: #222;
+    }
+
+    .score-btn.selected {
+      border-color: #222;
+      transform: scale(1.04);
+    }
+
+    .score1 { background: #f28b82; }
+    .score2 { background: #f6ad55; }
+    .score3 { background: #f6e05e; }
+    .score4 { background: #b7df6b; }
+    .score5 { background: #9ed9ef; }
+    .score6 { background: #74c69d; }
+    .score7 { background: #d8b4e2; }
+    .score8 {
+      background: #355c9a;
+      color: white;
+    }
+
+    .meaning {
+      min-height: 42px;
+      font-size: 14px;
+      color: #555;
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 90px;
+      resize: none;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 16px;
+      font-family: inherit;
+    }
+
+    .char-count {
+      text-align: right;
+      color: #999;
+      font-size: 12px;
+      margin-top: 5px;
+    }
+
+    .save-btn {
+      width: 100%;
+      margin-top: 12px;
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 17px;
+      font-weight: bold;
+      background: #222;
+      color: white;
+      cursor: pointer;
+    }
+
+    .save-message {
+      text-align: center;
+      font-size: 14px;
+      margin-top: 10px;
+      min-height: 20px;
+      color: #4f7d5b;
+    }
+
+    .month-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    select {
+      font-size: 16px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid #ddd;
+      background: white;
+    }
+
+    .average-box {
+      text-align: center;
+      padding: 18px;
+      border-radius: 16px;
+      background: #f1f1f1;
+      margin-bottom: 16px;
+    }
+
+    .average-label {
+      font-size: 13px;
+      color: #777;
+    }
+
+    .average-value {
+      font-size: 38px;
+      font-weight: bold;
+      margin-top: 3px;
+    }
+
+    .average-note {
+      font-size: 12px;
+      color: #888;
+      margin-top: 4px;
+    }
+
+    .record {
+      display: grid;
+      grid-template-columns: 62px 48px 1fr;
+      align-items: start;
+      gap: 10px;
+      padding: 11px 0;
+      border-bottom: 1px solid #eee;
+    }
+
+    .record:last-child {
+      border-bottom: none;
+    }
+
+    .record-date {
+      font-size: 14px;
+      color: #666;
+      padding-top: 7px;
+    }
+
+    .record-score {
+      height: 38px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 17px;
+    }
+
+    .record-note {
+      font-size: 14px;
+      line-height: 1.5;
+      padding-top: 7px;
+      word-break: break-word;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 25px 10px;
+      color: #999;
+      font-size: 14px;
+    }
+
+    .levels {
+      font-size: 13px;
+      line-height: 1.7;
+      color: #555;
+    }
+
+    .levels strong {
+      color: #222;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <h1>朝の感情記録</h1>
+    <div class="subtitle">
+      朝の状態を1日1回。数字が低いほど良い状態。
+    </div>
+
+    <div class="card">
+      <div class="date" id="today"></div>
+
+      <div class="score-grid">
+        <button class="score-btn score1" onclick="selectScore(1)">1</button>
+        <button class="score-btn score2" onclick="selectScore(2)">2</button>
+        <button class="score-btn score3" onclick="selectScore(3)">3</button>
+        <button class="score-btn score4" onclick="selectScore(4)">4</button>
+        <button class="score-btn score5" onclick="selectScore(5)">5</button>
+        <button class="score-btn score6" onclick="selectScore(6)">6</button>
+        <button class="score-btn score7" onclick="selectScore(7)">7</button>
+        <button class="score-btn score8" onclick="selectScore(8)">8</button>
+      </div>
+
+      <div class="meaning" id="meaning">
+        今日の状態に近い数字を選んでください。
+      </div>
+
+      <textarea
+        id="note"
+        maxlength="140"
+        placeholder="ひとこと。書かなくてもOK"
+      ></textarea>
+
+      <div class="char-count">
+        <span id="count">0</span> / 140
+      </div>
+
+      <button class="save-btn" onclick="saveEntry()">
+        今日の記録を保存
+      </button>
+
+      <div class="save-message" id="saveMessage"></div>
+    </div>
+
+    <div class="card">
+      <div class="month-header">
+        <strong>月ごとの記録</strong>
+        <select id="monthSelect" onchange="renderRecords()"></select>
+      </div>
+
+      <div class="average-box" id="averageBox">
+        <div class="average-label">この月の平均</div>
+        <div class="average-value" id="average">―</div>
+        <div class="average-note">低いほど良い状態</div>
+      </div>
+
+      <div id="recordList"></div>
+    </div>
+
+    <div class="card levels">
+      <strong>感情レベル</strong><br><br>
+
+      1　感謝・愛に満ちている<br>
+      2　確信・静けさ・調和<br>
+      3　前向き・すっきり・整っている<br>
+      4　落ち着き・穏やか・安心<br>
+      5　だるい・無気力・重い<br>
+      6　不安・悲しみ・もやもや<br>
+      7　イライラ・怒り・焦り<br>
+      8　混乱・ぐちゃぐちゃ・しんどい
+    </div>
+
+  </div>
+
+<script>
+  const meanings = {
+    1: "感謝・愛に満ちている",
+    2: "確信・静けさ・調和",
+    3: "前向き・すっきり・整っている",
+    4: "落ち着き・穏やか・安心",
+    5: "だるい・無気力・重い",
+    6: "不安・悲しみ・もやもや",
+    7: "イライラ・怒り・焦り",
+    8: "混乱・ぐちゃぐちゃ・しんどい"
+  };
+
+  let selectedScore = null;
+
+  const today = new Date();
+
+  function localDateString(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function displayToday() {
+    const weekdays = ["日", "月", "火", "水", "木", "金", "土"];
+
+    document.getElementById("today").textContent =
+      `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日（${weekdays[today.getDay()]}）`;
+  }
+
+  function selectScore(score) {
+    selectedScore = score;
+
+    document.querySelectorAll(".score-btn").forEach(btn => {
+      btn.classList.remove("selected");
+    });
+
+    document.querySelector(".score" + score).classList.add("selected");
+
+    document.getElementById("meaning").textContent =
+      `${score}：${meanings[score]}`;
+  }
+
+  function getEntries() {
+    return JSON.parse(localStorage.getItem("moodEntries") || "[]");
+  }
+
+  function saveEntries(entries) {
+    localStorage.setItem("moodEntries", JSON.stringify(entries));
+  }
+
+  function saveEntry() {
+    if (!selectedScore) {
+      alert("1〜8の感情レベルを選んでください。");
+      return;
+    }
+
+    const date = localDateString(today);
+    const note = document.getElementById("note").value.trim();
+
+    let entries = getEntries();
+
+    const existingIndex = entries.findIndex(entry => entry.date === date);
+
+    const newEntry = {
+      date: date,
+      score: selectedScore,
+      note: note
+    };
+
+    if (existingIndex >= 0) {
+      entries[existingIndex] = newEntry;
+    } else {
+      entries.push(newEntry);
+    }
+
+    saveEntries(entries);
+
+    document.getElementById("saveMessage").textContent =
+      "保存しました";
+
+    setupMonths();
+    renderRecords();
+  }
+
+  function loadTodayEntry() {
+    const date = localDateString(today);
+    const entries = getEntries();
+
+    const entry = entries.find(e => e.date === date);
+
+    if (entry) {
+      selectScore(entry.score);
+      document.getElementById("note").value = entry.note || "";
+      updateCount();
+    }
+  }
+
+  function setupMonths() {
+    const select = document.getElementById("monthSelect");
+    const entries = getEntries();
+
+    const currentMonth =
+      `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+
+    let months = entries.map(entry => entry.date.slice(0, 7));
+
+    months.push(currentMonth);
+
+    months = [...new Set(months)].sort().reverse();
+
+    const oldValue = select.value;
+
+    select.innerHTML = "";
+
+    months.forEach(month => {
+      const [year, m] = month.split("-");
+
+      const option = document.createElement("option");
+      option.value = month;
+      option.textContent = `${year}年${Number(m)}月`;
+
+      select.appendChild(option);
+    });
+
+    if (months.includes(oldValue)) {
+      select.value = oldValue;
+    } else {
+      select.value = currentMonth;
+    }
+  }
+
+  function renderRecords() {
+    const month = document.getElementById("monthSelect").value;
+    const entries = getEntries()
+      .filter(entry => entry.date.startsWith(month))
+      .sort((a, b) => b.date.localeCompare(a.date));
+
+    const list = document.getElementById("recordList");
+
+    if (entries.length === 0) {
+      document.getElementById("average").textContent = "―";
+      document.getElementById("averageBox").style.background = "#f1f1f1";
+
+      list.innerHTML =
+        '<div class="empty">まだ記録がありません。</div>';
+
+      return;
+    }
+
+    const average =
+      entries.reduce((sum, entry) => sum + Number(entry.score), 0)
+      / entries.length;
+
+    document.getElementById("average").textContent =
+      average.toFixed(1);
+
+    const rounded = Math.min(8, Math.max(1, Math.round(average)));
+
+    const colors = {
+      1: "#f28b82",
+      2: "#f6ad55",
+      3: "#f6e05e",
+      4: "#b7df6b",
+      5: "#9ed9ef",
+      6: "#74c69d",
+      7: "#d8b4e2",
+      8: "#355c9a"
+    };
+
+    document.getElementById("averageBox").style.background =
+      colors[rounded];
+
+    list.innerHTML = "";
+
+    entries.forEach(entry => {
+      const date = new Date(entry.date + "T00:00:00");
+
+      const row = document.createElement("div");
+      row.className = "record";
+
+      row.innerHTML = `
+        <div class="record-date">
+          ${date.getMonth() + 1}/${date.getDate()}
+        </div>
+
+        <div class="record-score score${entry.score}">
+          ${entry.score}
+        </div>
+
+        <div class="record-note">
+          ${escapeHTML(entry.note || "")}
+        </div>
+      `;
+
+      list.appendChild(row);
+    });
+  }
+
+  function escapeHTML(text) {
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  function updateCount() {
+    document.getElementById("count").textContent =
+      document.getElementById("note").value.length;
+  }
+
+  document.getElementById("note")
+    .addEventListener("input", updateCount);
+
+  displayToday();
+  setupMonths();
+  loadTodayEntry();
+  renderRecords();
+</script>
+
+</body>
+</html>
