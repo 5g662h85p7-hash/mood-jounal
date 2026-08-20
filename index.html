@@ -4,7 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#f7f7f7" />
-  <title>朝の感情記録</title>
+
+  <title>Morning Journal</title>
+  <meta name="apple-mobile-web-app-title" content="Morning Journal">
 
   <style>
     * {
@@ -47,10 +49,38 @@
       box-shadow: 0 2px 10px rgba(0,0,0,0.05);
     }
 
+    .date-area {
+      margin-bottom: 16px;
+    }
+
     .date {
-      font-size: 17px;
-      font-weight: 600;
-      margin-bottom: 14px;
+      font-size: 21px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .date-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .date-picker {
+      flex: 1;
+      font-size: 16px;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      padding: 10px;
+      background: white;
+    }
+
+    .today-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      background: #eeeeee;
+      font-size: 14px;
+      cursor: pointer;
     }
 
     .score-grid {
@@ -233,13 +263,32 @@
 <body>
   <div class="container">
 
-    <h1>朝の感情記録</h1>
+    <h1>Morning Journal</h1>
+
     <div class="subtitle">
       朝の状態を1日1回。数字が低いほど良い状態。
     </div>
 
     <div class="card">
-      <div class="date" id="today"></div>
+
+      <div class="date-area">
+
+        <div class="date" id="displayDate"></div>
+
+        <div class="date-controls">
+          <input
+            type="date"
+            id="entryDate"
+            class="date-picker"
+            onchange="changeEntryDate()"
+          >
+
+          <button class="today-btn" onclick="goToday()">
+            今日
+          </button>
+        </div>
+
+      </div>
 
       <div class="score-grid">
         <button class="score-btn score1" onclick="selectScore(1)">1</button>
@@ -267,13 +316,15 @@
       </div>
 
       <button class="save-btn" onclick="saveEntry()">
-        今日の記録を保存
+        この日の記録を保存
       </button>
 
       <div class="save-message" id="saveMessage"></div>
+
     </div>
 
     <div class="card">
+
       <div class="month-header">
         <strong>月ごとの記録</strong>
         <select id="monthSelect" onchange="renderRecords()"></select>
@@ -286,9 +337,11 @@
       </div>
 
       <div id="recordList"></div>
+
     </div>
 
     <div class="card levels">
+
       <strong>感情レベル</strong><br><br>
 
       1　感謝・愛に満ちている<br>
@@ -299,11 +352,13 @@
       6　不安・悲しみ・もやもや<br>
       7　イライラ・怒り・焦り<br>
       8　混乱・ぐちゃぐちゃ・しんどい
+
     </div>
 
   </div>
 
 <script>
+
   const meanings = {
     1: "感謝・愛に満ちている",
     2: "確信・静けさ・調和",
@@ -315,60 +370,171 @@
     8: "混乱・ぐちゃぐちゃ・しんどい"
   };
 
+  const colors = {
+    1: "#f28b82",
+    2: "#f6ad55",
+    3: "#f6e05e",
+    4: "#b7df6b",
+    5: "#9ed9ef",
+    6: "#74c69d",
+    7: "#d8b4e2",
+    8: "#355c9a"
+  };
+
   let selectedScore = null;
+  let activeDate = getTodayString();
+  let lastKnownToday = activeDate;
 
-  const today = new Date();
+  function getTodayString() {
+    const date = new Date();
 
-  function localDateString(date) {
     const y = date.getFullYear();
     const m = String(date.getMonth() + 1).padStart(2, "0");
     const d = String(date.getDate()).padStart(2, "0");
+
     return `${y}-${m}-${d}`;
   }
 
-  function displayToday() {
-    const weekdays = ["日", "月", "火", "水", "木", "金", "土"];
+  function getDateParts(dateString) {
+    const [year, month, day] =
+      dateString.split("-").map(Number);
 
-    document.getElementById("today").textContent =
-      `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日（${weekdays[today.getDay()]}）`;
+    return { year, month, day };
+  }
+
+  function displayActiveDate() {
+
+    const { year, month, day } =
+      getDateParts(activeDate);
+
+    const date =
+      new Date(year, month - 1, day);
+
+    const weekdays =
+      ["日", "月", "火", "水", "木", "金", "土"];
+
+    document.getElementById("displayDate").textContent =
+      `${year}年${month}月${day}日（${weekdays[date.getDay()]}）`;
+
+    document.getElementById("entryDate").value =
+      activeDate;
   }
 
   function selectScore(score) {
+
     selectedScore = score;
 
-    document.querySelectorAll(".score-btn").forEach(btn => {
-      btn.classList.remove("selected");
-    });
+    document
+      .querySelectorAll(".score-btn")
+      .forEach(btn =>
+        btn.classList.remove("selected")
+      );
 
-    document.querySelector(".score" + score).classList.add("selected");
+    document
+      .querySelector(".score" + score)
+      .classList.add("selected");
 
     document.getElementById("meaning").textContent =
       `${score}：${meanings[score]}`;
   }
 
+  function clearInput() {
+
+    selectedScore = null;
+
+    document
+      .querySelectorAll(".score-btn")
+      .forEach(btn =>
+        btn.classList.remove("selected")
+      );
+
+    document.getElementById("meaning").textContent =
+      "この日の状態に近い数字を選んでください。";
+
+    document.getElementById("note").value = "";
+
+    document.getElementById("saveMessage").textContent = "";
+
+    updateCount();
+  }
+
   function getEntries() {
-    return JSON.parse(localStorage.getItem("moodEntries") || "[]");
+    return JSON.parse(
+      localStorage.getItem("moodEntries") || "[]"
+    );
   }
 
   function saveEntries(entries) {
-    localStorage.setItem("moodEntries", JSON.stringify(entries));
+    localStorage.setItem(
+      "moodEntries",
+      JSON.stringify(entries)
+    );
+  }
+
+  function loadEntryForActiveDate() {
+
+    clearInput();
+
+    const entries = getEntries();
+
+    const entry =
+      entries.find(e => e.date === activeDate);
+
+    if (entry) {
+
+      selectScore(Number(entry.score));
+
+      document.getElementById("note").value =
+        entry.note || "";
+
+      updateCount();
+    }
+  }
+
+  function changeEntryDate() {
+
+    const value =
+      document.getElementById("entryDate").value;
+
+    if (!value) return;
+
+    activeDate = value;
+
+    displayActiveDate();
+    loadEntryForActiveDate();
+  }
+
+  function goToday() {
+
+    activeDate = getTodayString();
+    lastKnownToday = activeDate;
+
+    displayActiveDate();
+    loadEntryForActiveDate();
+
+    setupMonths();
+    renderRecords();
   }
 
   function saveEntry() {
+
     if (!selectedScore) {
       alert("1〜8の感情レベルを選んでください。");
       return;
     }
 
-    const date = localDateString(today);
-    const note = document.getElementById("note").value.trim();
+    const note =
+      document.getElementById("note").value.trim();
 
     let entries = getEntries();
 
-    const existingIndex = entries.findIndex(entry => entry.date === date);
+    const existingIndex =
+      entries.findIndex(
+        entry => entry.date === activeDate
+      );
 
     const newEntry = {
-      date: date,
+      date: activeDate,
       score: selectedScore,
       note: note
     };
@@ -385,45 +551,58 @@
       "保存しました";
 
     setupMonths();
+
+    const entryMonth =
+      activeDate.slice(0, 7);
+
+    document.getElementById("monthSelect").value =
+      entryMonth;
+
     renderRecords();
   }
 
-  function loadTodayEntry() {
-    const date = localDateString(today);
-    const entries = getEntries();
-
-    const entry = entries.find(e => e.date === date);
-
-    if (entry) {
-      selectScore(entry.score);
-      document.getElementById("note").value = entry.note || "";
-      updateCount();
-    }
-  }
-
   function setupMonths() {
-    const select = document.getElementById("monthSelect");
+
+    const select =
+      document.getElementById("monthSelect");
+
     const entries = getEntries();
 
     const currentMonth =
-      `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+      getTodayString().slice(0, 7);
 
-    let months = entries.map(entry => entry.date.slice(0, 7));
+    const activeMonth =
+      activeDate.slice(0, 7);
+
+    let months =
+      entries.map(entry =>
+        entry.date.slice(0, 7)
+      );
 
     months.push(currentMonth);
+    months.push(activeMonth);
 
-    months = [...new Set(months)].sort().reverse();
+    months =
+      [...new Set(months)]
+        .sort()
+        .reverse();
 
     const oldValue = select.value;
 
     select.innerHTML = "";
 
     months.forEach(month => {
-      const [year, m] = month.split("-");
 
-      const option = document.createElement("option");
+      const [year, m] =
+        month.split("-");
+
+      const option =
+        document.createElement("option");
+
       option.value = month;
-      option.textContent = `${year}年${Number(m)}月`;
+
+      option.textContent =
+        `${year}年${Number(m)}月`;
 
       select.appendChild(option);
     });
@@ -431,21 +610,34 @@
     if (months.includes(oldValue)) {
       select.value = oldValue;
     } else {
-      select.value = currentMonth;
+      select.value = activeMonth;
     }
   }
 
   function renderRecords() {
-    const month = document.getElementById("monthSelect").value;
-    const entries = getEntries()
-      .filter(entry => entry.date.startsWith(month))
-      .sort((a, b) => b.date.localeCompare(a.date));
 
-    const list = document.getElementById("recordList");
+    const month =
+      document.getElementById("monthSelect").value;
+
+    const entries =
+      getEntries()
+        .filter(entry =>
+          entry.date.startsWith(month)
+        )
+        .sort((a, b) =>
+          b.date.localeCompare(a.date)
+        );
+
+    const list =
+      document.getElementById("recordList");
 
     if (entries.length === 0) {
-      document.getElementById("average").textContent = "―";
-      document.getElementById("averageBox").style.background = "#f1f1f1";
+
+      document.getElementById("average").textContent =
+        "―";
+
+      document.getElementById("averageBox").style.background =
+        "#f1f1f1";
 
       list.innerHTML =
         '<div class="empty">まだ記録がありません。</div>';
@@ -454,24 +646,23 @@
     }
 
     const average =
-      entries.reduce((sum, entry) => sum + Number(entry.score), 0)
-      / entries.length;
+      entries.reduce(
+        (sum, entry) =>
+          sum + Number(entry.score),
+        0
+      ) / entries.length;
 
     document.getElementById("average").textContent =
       average.toFixed(1);
 
-    const rounded = Math.min(8, Math.max(1, Math.round(average)));
-
-    const colors = {
-      1: "#f28b82",
-      2: "#f6ad55",
-      3: "#f6e05e",
-      4: "#b7df6b",
-      5: "#9ed9ef",
-      6: "#74c69d",
-      7: "#d8b4e2",
-      8: "#355c9a"
-    };
+    const rounded =
+      Math.min(
+        8,
+        Math.max(
+          1,
+          Math.round(average)
+        )
+      );
 
     document.getElementById("averageBox").style.background =
       colors[rounded];
@@ -479,14 +670,18 @@
     list.innerHTML = "";
 
     entries.forEach(entry => {
-      const date = new Date(entry.date + "T00:00:00");
 
-      const row = document.createElement("div");
+      const { month, day } =
+        getDateParts(entry.date);
+
+      const row =
+        document.createElement("div");
+
       row.className = "record";
 
       row.innerHTML = `
         <div class="record-date">
-          ${date.getMonth() + 1}/${date.getDate()}
+          ${month}/${day}
         </div>
 
         <div class="record-score score${entry.score}">
@@ -502,24 +697,80 @@
     });
   }
 
+  function refreshDateIfNeeded() {
+
+    const newToday =
+      getTodayString();
+
+    if (newToday === lastKnownToday) {
+      return;
+    }
+
+    const wasViewingToday =
+      activeDate === lastKnownToday;
+
+    lastKnownToday =
+      newToday;
+
+    if (wasViewingToday) {
+
+      activeDate =
+        newToday;
+
+      displayActiveDate();
+      loadEntryForActiveDate();
+      setupMonths();
+      renderRecords();
+    }
+  }
+
   function escapeHTML(text) {
-    const div = document.createElement("div");
+
+    const div =
+      document.createElement("div");
+
     div.textContent = text;
+
     return div.innerHTML;
   }
 
   function updateCount() {
+
     document.getElementById("count").textContent =
       document.getElementById("note").value.length;
   }
 
-  document.getElementById("note")
-    .addEventListener("input", updateCount);
+  document
+    .getElementById("note")
+    .addEventListener(
+      "input",
+      updateCount
+    );
 
-  displayToday();
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      if (!document.hidden) {
+        refreshDateIfNeeded();
+      }
+    }
+  );
+
+  window.addEventListener(
+    "focus",
+    refreshDateIfNeeded
+  );
+
+  window.addEventListener(
+    "pageshow",
+    refreshDateIfNeeded
+  );
+
+  displayActiveDate();
   setupMonths();
-  loadTodayEntry();
+  loadEntryForActiveDate();
   renderRecords();
+
 </script>
 
 </body>
